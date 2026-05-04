@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRONABEC Distributed Engine</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="background-mesh"></div>
+    <div class="container">
+        <header>
+            <h1>PRONABEC <span class="gradient-text">Analysis Cluster</span></h1>
+            <p>Comparing Sequential vs Distributed Performance (<span id="totalRecords">...</span> Records)</p>
+        </header>
+
+        <div class="cluster-toolbar card">
+            <div class="toolbar-info">
+                <span id="clusterStatusText">Cluster: Waiting for workers...</span>
+                <span class="pulse-indicator" id="statusPulse"></span>
+            </div>
+        </div>
+
+        <main class="dashboard">
+            <div class="input-stack">
+                <section class="card benchmark-card">
+                    <h2>Phase 1: Preprocessing Benchmark</h2>
+                    <p style="color:var(--text-muted); margin-bottom:1rem; font-size:0.9rem;">
+                        Compare the time required to One-Hot Encode 1.5M records.
+                    </p>
+                    <div class="bench-stats" style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                        <div class="b-stat">
+                            <label>Sequential (1 Core)</label>
+                            <span id="seqETL">--</span>
+                        </div>
+                        <div class="b-stat">
+                            <label>Local Parallel (20 Cores)</label>
+                            <span id="parETL">--</span>
+                        </div>
+                        <div class="b-stat highlight">
+                            <label>Cluster Parallel (4 Nodes)</label>
+                            <span id="distETL">--</span>
+                        </div>
+                    </div>
+                    <div class="action-buttons-group">
+                        <button id="runSeqBench" class="btn-secondary-dark">1. Run Sequential (Baseline)</button>
+                        <button id="runParBench" class="btn-secondary-dark">2. Run Local Parallel</button>
+                        <button id="distributeBtn" class="btn-primary" disabled>3. Run Cluster Parallel & Distribute
+                            Data</button>
+                    </div>
+                </section>
+
+                <section class="card input-section" id="searchSection" style="opacity: 0.5; pointer-events: none;">
+                    <h2>Phase 2: Distributed Search</h2>
+                    <form id="recommendForm">
+                        <div class="form-group">
+                            <label>Secondary GPA</label>
+                            <input type="number" id="gpa" step="0.1" value="18.5">
+                        </div>
+                        <div class="form-group">
+                            <label>Monthly Income</label>
+                            <input type="number" id="income" value="950">
+                        </div>
+                        <div class="form-group">
+                            <label>Region</label>
+                            <select id="region">
+                                <option value="Amazonas">Amazonas</option>
+                                <option value="Ancash">Ancash</option>
+                                <option value="Apurimac">Apurimac</option>
+                                <option value="Arequipa">Arequipa</option>
+                                <option value="Ayacucho">Ayacucho</option>
+                                <option value="Cajamarca">Cajamarca</option>
+                                <option value="Callao">Callao</option>
+                                <option value="Cusco">Cusco</option>
+                                <option value="Huancavelica">Huancavelica</option>
+                                <option value="Huanuco">Huanuco</option>
+                                <option value="Ica">Ica</option>
+                                <option value="Junin">Junin</option>
+                                <option value="La Libertad">La Libertad</option>
+                                <option value="Lambayeque">Lambayeque</option>
+                                <option value="Lima">Lima</option>
+                                <option value="Loreto">Loreto</option>
+                                <option value="Madre de Dios">Madre de Dios</option>
+                                <option value="Moquegua">Moquegua</option>
+                                <option value="Pasco">Pasco</option>
+                                <option value="Piura">Piura</option>
+                                <option value="Puno">Puno</option>
+                                <option value="San Martin">San Martin</option>
+                                <option value="Tacna">Tacna</option>
+                                <option value="Tumbes">Tumbes</option>
+                                <option value="Ucayali">Ucayali</option>
+                            </select>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>School Type</label>
+                                <select id="school">
+                                    <option value="EBR Publico">EBR Publico</option>
+                                    <option value="EBR Privado">EBR Privado</option>
+                                    <option value="COAR">COAR</option>
+                                    <option value="EBA Publico">EBA Publico</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>SISFOH Status</label>
+                                <select id="sisfoh">
+                                    <option value="Pobreza Extrema">Pobreza Extrema</option>
+                                    <option value="Pobreza">Pobreza</option>
+                                    <option value="No Pobre">No Pobre</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Neighborhood Size (K): <span id="kVal">20</span></label>
+                            <input type="range" id="kRange" min="5" max="100" value="20" step="5">
+                            <small style="color:var(--text-muted)">Larger K helps when success data is sparse
+                                (40%)</small>
+                        </div>
+
+                        <div class="action-buttons-group">
+                            <button type="submit" class="btn-primary" id="distBtn">Run Distributed Engine</button>
+                            <button type="button" class="btn-secondary-dark" id="seqBtn">Run Sequential
+                                Baseline</button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="results-container">
+                    <div class="card speedup-card">
+                        <h2>Performance Analysis</h2>
+                        <div class="speedup-metrics main-metrics">
+                            <div class="metric">
+                                <span class="label">Total (Seq)</span>
+                                <span class="value" id="seqTime">--</span>
+                            </div>
+                            <div class="metric">
+                                <span class="label">Total (Dist)</span>
+                                <span class="value" id="distTime">--</span>
+                            </div>
+                            <div class="metric highlight">
+                                <span class="label">Total Speedup</span>
+                                <span class="value" id="speedupValue">--</span>
+                            </div>
+                        </div>
+                        <div class="metrics-grid">
+                            <div class="mini-metric">
+                                <label>Preprocessing (Worker Pool)</label>
+                                <span id="preprocessTime">Ready</span>
+                            </div>
+                            <div class="mini-metric">
+                                <label>Network Broadcast</label>
+                                <span id="broadcastTime">-- ms</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card recommendations-card hidden" id="resultsCard">
+                        <div class="verdict-card">
+                            <span class="verdict-label">Recommended Scholarship</span>
+                            <h1 id="topBecaName" class="gradient-text">--</h1>
+                            <div class="verdict-stats">
+                                <div class="v-stat">
+                                    <span id="confidenceScore">0%</span>
+                                    <label>Model Confidence</label>
+                                </div>
+                                <div class="v-stat">
+                                    <span id="successRate">0%</span>
+                                    <label>Peer Success Rate</label>
+                                </div>
+                            </div>
+                        </div>
+                        <hr class="divider">
+                        <h3>Ranked Scholarship Match</h3>
+                        <ul class="results-list" id="resultsList"></ul>
+                    </div>
+                </section>
+        </main>
+    </div>
+    <script src="app.js"></script>
+</body>
+
+</html>

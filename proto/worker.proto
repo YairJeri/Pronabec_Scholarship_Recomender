@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package proto;
+
+option go_package = "pronabec-distributed/proto";
+
+// Service for workers to register with the Master
+service RegistrationService {
+  rpc RegisterWorker(RegisterRequest) returns (RegisterResponse);
+}
+
+// Service for the Master to manage and query the worker
+service KNNService {
+  rpc LoadData(stream DataChunk) returns (LoadDataResponse);
+  rpc Search(SearchRequest) returns (SearchResponse);
+}
+
+message RegisterRequest {
+  string worker_id = 1;
+  string worker_address = 2;
+}
+
+message RegisterResponse {
+  bool success = 1;
+}
+
+message LoadDataResponse {
+  int32 total_records = 1;
+}
+
+message StudentRecord {
+  string id = 1;
+  string region = 2;
+  string tipo_colegio = 3;
+  string clasificacion_sisfoh = 4;
+  float promedio_secundaria = 5;
+  float ingreso_familiar = 6;
+  string beca_postulada = 7;
+  int32 asignacion_exitosa = 8;
+}
+
+message DataChunk {
+  repeated StudentRecord records = 1;
+}
+
+message SearchRequest {
+  StudentRecord target = 1;
+  int32 k = 2;
+}
+
+message Neighbor {
+  StudentRecord student = 1;
+  float distance = 2;
+}
+
+message SearchResponse {
+  repeated Neighbor neighbors = 1;
+  string worker_id = 2;
+  int64 computation_time_ms = 3;
+}
